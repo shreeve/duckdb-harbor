@@ -674,7 +674,10 @@ def run_tests(h, db, proc):
     # whole life of each statement, on workers and on a session, and every
     # answer is checked against the table: a cancel answered true, or a
     # statement answered cancelled, kept nothing, and one answered false ran
-    # to its end and kept every row.
+    # to its end and kept every row. Four writers on four workers can find
+    # them all held a quarter second by a slow disk, and then the server
+    # refuses a statement, saying every worker is busy: that one kept nothing,
+    # and the count that checks it is asked again.
     port = int(h.base.rsplit(":", 1)[1])
     h.sql("CREATE TABLE told(k INTEGER, i BIGINT)")
     size = {False: 200_000, True: 20_000}
@@ -705,6 +708,19 @@ def run_tests(h, db, proc):
     h.sql("DELETE FROM told")
     runs, threads = 2000, 4
     lies, tally = [], {}
+
+    def is_refused(st, doc):
+        return (st, doc.get("code")) == (503, "unavailable") and "every worker is busy" in doc.get("message", "")
+
+    def count(k):
+        """The rows run k kept, or the refusal of a count that never got a worker."""
+        for _ in range(100):
+            st, doc, _ = h.sql(f"SELECT count(*) FROM told WHERE k = {k}")
+            if not is_refused(st, doc):
+                break
+            time.sleep(0.1)
+        return doc["data"][0][0] if st == 200 and doc.get("data") else f"{st} {doc.get('code')}"
+
     tally_lock = threading.Lock()
 
     def tell(k, rng, sid):
@@ -735,16 +751,20 @@ def run_tests(h, db, proc):
             said.append(h.cancel(name)[1].get("cancelled"))
         t.join()
         st, doc = answer["a"]
+        refused = is_refused(st, doc)
         if st == 200 and doc.get("type") != "error":
             stopped = False
         elif doc.get("code") == "cancelled":
             stopped = True
         else:
             stopped = None
-        kept = h.value(f"SELECT count(*) FROM told WHERE k = {k}")
+        kept = count(k)
         whole = size[returning]
         lie = (
-            "a partial write" if kept not in (0, whole)
+            f"the rows did not count: {kept}" if isinstance(kept, str)
+            else f"a partial write, {kept} of {whole}" if kept not in (0, whole)
+            else "the statement was refused, and a cancel or its rows say it ran" if refused and (kept or any(said))
+            else None if refused
             else f"answered {st} {doc.get('code')}" if stopped is None
             else "the cancel said true, and the rows were kept" if any(said) and kept
             else "the statement said cancelled, and the rows were kept" if stopped and kept
@@ -753,7 +773,7 @@ def run_tests(h, db, proc):
             else None
         )
         with tally_lock:
-            key = ("stopped" if stopped else "ran", "returning" if returning else "insert")
+            key = ("refused" if refused else "stopped" if stopped else "ran", "returning" if returning else "insert")
             tally[key] = tally.get(key, 0) + 1
             if lie:
                 lies.append((k, lie, said, st, "ndjson" if shaped else "json", "session" if sid else "worker"))
@@ -774,6 +794,8 @@ def run_tests(h, db, proc):
     for t in workers:
         t.join(600)
     eq("every answer is true to the table", [], lies[:5])
+    refusals = sum(n for (a, _), n in tally.items() if a == "refused")
+    yes("and few statements are refused for a busy server", refusals <= runs // 20, f"{refusals} of {runs}")
     yes(
         "over every run, both answers given to both kinds of write",
         sum(tally.values()) == runs and all(tally.get((a, b), 0) > 0

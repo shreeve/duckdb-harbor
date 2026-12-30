@@ -270,6 +270,14 @@ def main():
     finally:
         stop_server(proc)
         log.close()
+    late = os.path.join(work, "late.duckdb")
+    proc, base, log = start_server(late, free_port(), workers=4)
+    try:
+        if sqlite_ok:
+            run_late(base, work, proc)
+    finally:
+        stop_server(proc)
+        log.close()
         if args.keep:
             print(f"\nkept: {work}")
         else:
@@ -986,6 +994,54 @@ def run_unlisted(base, work, seconds=5):
     if alive is None:
         sql(base, "DETACH IF EXISTS dv")
         sql(base, "DETACH IF EXISTS app")
+
+
+def run_late(base, work, proc):
+    # -----------------------------------------------------------------------
+    section("An ATTACH that asks for the views itself still gives up in time")
+    # An ATTACH that waits for a long statement while the views are unread
+    # asks for them, and the engine's listing waits out a locked SQLite
+    # file, five seconds, which no interrupt cuts short. The server's own
+    # asking has spared the ATTACH that listing by the time `run_unlisted`
+    # gets here on most runs, so this is a server of its own, where nothing
+    # has.
+    import sqlite3
+    import threading
+    app = os.path.join(work, "late.sqlite")
+    locker = sqlite3.connect(app, isolation_level=None)
+    locker.execute("CREATE TABLE t(i)")
+    eq("a SQLite file attaches", None, sql(base, f"ATTACH '{app}' AS app (TYPE sqlite)"))
+    locker.execute("BEGIN EXCLUSIVE")
+    eq("while it is locked, a database whose views are unread attaches", None, sql(base, "ATTACH ':memory:' AS early"))
+    slow = "WITH RECURSIVE r(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM r WHERE i < 100000000) SELECT count(*) FROM r"
+
+    def ask(method, path, body=None):
+        """(HTTP status, error code or None, seconds) of one request."""
+        req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body else None, method=method,
+                                     headers={"Content-Type": "application/json"})
+        began = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                r.read()
+                return r.status, None, time.time() - began
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}").get("code"), time.time() - began
+
+    held = threading.Thread(target=ask, args=("POST", "/sql", {"sql": slow, "queryId": "slow"}))
+    held.start()
+    time.sleep(0.3)
+    status, code, took = ask("POST", "/sql", {"sql": "ATTACH ':memory:' AS late_mem", "timeoutMs": 1500})
+    name = "an ATTACH that began the listing gives up at its deadline, not the listing's"
+    if (status, code) == (499, "cancelled") and took < 4:
+        ok(name, f"{took:.2f}s")
+    else:
+        bad(name, f"{status} {code} {took:.2f}s")
+    ask("DELETE", "/sql/queries/slow")
+    held.join(timeout=60)
+    # Stopped with that listing still waiting on the file.
+    stop_server(proc)
+    eq("and a stop while the listing runs on is a clean one", 0, proc.returncode)
+    locker.close()
 
 
 def run_race(base, work, sqlite_ok, rounds=300):
