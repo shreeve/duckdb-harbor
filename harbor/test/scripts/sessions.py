@@ -420,6 +420,8 @@ def run_all(h, leases, proc, db, port):
     eq("a BEGIN that does not parse is refused", 400, st)
     eq("and opens nothing", False, lease(sid)["inTransaction"])
     h.sql("BEGIN", sid)
+    eq("text that does not parse is refused inside one", 400, h.sql("SELEC 1", sid)[0])
+    eq("and leaves it usable", "1", str(h.value("SELECT 1", sid)))
     h.sql("SELECT * FROM no_such_table", sid)
     st, doc, _ = h.sql("COMMIT", sid)
     eq("a COMMIT of an aborted transaction is refused", 400, st)

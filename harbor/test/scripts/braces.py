@@ -224,7 +224,7 @@ def split_cast(rng):
 
 def duckdb_cli():
     lib = os.environ.get("HARBOR_LIBDUCKDB")
-    for candidate in ([Path(lib).parent / "duckdb"] if lib else []) + [Path.home() / ".duckdb/cli/2.0.0/duckdb"]:
+    for candidate in ([Path(lib).parent / "duckdb"] if lib else []) + [Path.home() / ".duckdb/cli/2.0.1/duckdb"]:
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return str(candidate)
     return shutil.which("duckdb")
@@ -298,7 +298,7 @@ def main():
 
     cli = duckdb_cli()
     if not cli:
-        print("braces: no duckdb CLI beside HARBOR_LIBDUCKDB, in ~/.duckdb/cli/2.0.0 or on PATH")
+        print("braces: no duckdb CLI beside HARBOR_LIBDUCKDB, in ~/.duckdb/cli/2.0.1 or on PATH")
         return SKIPPED
     binary = unit_test_binary()
 

@@ -105,11 +105,11 @@ run() { # run <name> <command...>
 # format the engine cannot read. HARBOR_LIBDUCKDB names another pair by its
 # library, and the CLI is looked for beside it.
 if [[ -z "${HARBOR_LIBDUCKDB:-}" ]]; then
-  for lib in "$HOME"/.duckdb/cli/2.0.0/libduckdb.{dylib,so}; do
+  for lib in "$HOME"/.duckdb/cli/2.0.1/libduckdb.{dylib,so}; do
     [[ -f "$lib" ]] && { export HARBOR_LIBDUCKDB=$lib; break; }
   done
 fi
-engine_dir=$(dirname "${HARBOR_LIBDUCKDB:-$HOME/.duckdb/cli/2.0.0/libduckdb}")
+engine_dir=$(dirname "${HARBOR_LIBDUCKDB:-$HOME/.duckdb/cli/2.0.1/libduckdb}")
 export PATH="$engine_dir:$PATH"
 
 build_fixture=0

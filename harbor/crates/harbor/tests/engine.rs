@@ -55,7 +55,7 @@ mod smoke {
 
         let sql = c"SELECT 21 * 2 AS answer, 'harbor' AS who";
         let mut iter: ffi::statement_iterator_handle = std::ptr::null_mut();
-        ok!(eng, parse_sql(conn, sql.as_ptr(), &mut iter));
+        ok!(eng, parse_sql(conn, sql.as_ptr(), false, &mut iter));
 
         let mut stmt: ffi::sql_statement_handle = std::ptr::null_mut();
         ok!(eng, statement_iterator_next(iter, &mut stmt));
@@ -110,7 +110,7 @@ mod smoke {
         let mut iter: ffi::statement_iterator_handle = std::ptr::null_mut();
         let mut err: ffi::error_info_handle = std::ptr::null_mut();
         let code = unsafe {
-            (eng.api.parse_sql.unwrap())(conn, c"SELEKT oops".as_ptr(), &mut iter, &mut err)
+            (eng.api.parse_sql.unwrap())(conn, c"SELEKT oops".as_ptr(), false, &mut iter, &mut err)
         };
         // Eager or incremental parsing may defer the report to iterator_next.
         let code = if code == ffi::ERROR_NONE {
@@ -725,7 +725,7 @@ mod wire {
 
         let sql_c = std::ffi::CString::new(sql).unwrap();
         let mut iter: ffi::statement_iterator_handle = std::ptr::null_mut();
-        ok!(parse_sql(conn, sql_c.as_ptr(), &mut iter));
+        ok!(parse_sql(conn, sql_c.as_ptr(), false, &mut iter));
 
         let mut lines = Vec::new();
         loop {

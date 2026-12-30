@@ -15,7 +15,7 @@
 # order; HARBOR_LIBDUCKDB overrides it). Only the library is needed — the
 # crate ships pregenerated bindings, so there is no bindgen and no header
 # requirement.
-DUCKDB_LIB ?= $(HOME)/.duckdb/cli/2.0.0
+DUCKDB_LIB ?= $(HOME)/.duckdb/cli/2.0.1
 
 # Where the binary lands — outside DuckDB's ~/.duckdb world, which is
 # disposable and refetchable. ~/.local/bin is the XDG home for user
