@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds DuckTable from this checkout and installs it over whatever
-# DuckTable.app is already there — the local counterpart to install.sh,
+# DuckTable.app is already there — the local counterpart to ../install.sh,
 # which fetches a published release instead.
 #
 # Usage: scripts/install-local.sh [debug|release]   (default: release)

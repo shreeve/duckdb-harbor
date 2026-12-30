@@ -336,33 +336,32 @@ bump (brace expansion was 0.40.0). A documentation-only change needs no
 version and no changelog entry.
 
 DuckTable releases run locally, signed with the Developer ID and notarized,
-the way Shotts and Transfer release (`ducktable/docs/UPDATES.md`, "Cutting a
-release"). Land the changelog entry first, and the Sparkle pin when Sparkle
-has a newer stable release — every DuckTable release ships the latest stable
-Sparkle, never a beta: set `sparkle_version` and `sparkle_sha256` together
-in `scripts/sparkle.sh`, the path in `docs/UPDATES.md`, and say so in the
-changelog. The changelog heading carries the day the release ships. Release
+with the script the owner's Mac apps share (`ducktable/docs/UPDATES.md`,
+"Cutting a release"). Land the changelog entry first, and the Sparkle pin when
+Sparkle has a newer stable release — every DuckTable release ships the latest
+stable Sparkle, never a beta: set `sparkle_version` and `sparkle_sha256`
+together in `scripts/sparkle.sh`, the path in `docs/UPDATES.md`, and say so in
+the changelog. The changelog heading carries the day the release ships. Release
 harbor first when both ship, since the lockfile records harbor-common, wire
 and harbor-http, and DuckTable refuses to connect to a harbor older than
-0.44.2. Then, from a clean `main` in step with origin, in `ducktable/`:
-`scripts/release.sh X.Y.Z --dry-run`, `scripts/release.sh X.Y.Z`, and
-`scripts/update-cask.sh X.Y.Z`, and merge the tap's pull request
-(`Casks/ducktable.rb` on `shreeve/homebrew-tap`) once its checksum matches
-the release's `DuckTable-X.Y.Z.zip`. The release is the one job done in the
-shared checkout, since the script refuses anything but `main`: look first,
-as for any work there. The release script sets the version and runs
-`cargo update -w`, commits "DuckTable X.Y.Z" straight to `main` with an
-annotated `ducktable-vX.Y.Z` tag, publishes the versioned release (never
-`--latest`) and rewrites the `ducktable-updates` feed. That feed release
-stays a prerelease so `/releases/latest` remains harbor's. Afterwards, check
-each way in: `appcast.xml` on the feed release lists the version first; the
-installer's query (the highest `ducktable-v*` tag in the releases API) finds
-its tag; the release's `DuckTable.zip` unpacks to a bundle that `spctl -a
--vv` calls "Notarized Developer ID" and `xcrun stapler validate` accepts;
-and after `brew update`, `brew info --cask shreeve/tap/ducktable` names the
-version. The bundle signs as
+0.44.2. Then, with this repository clean and on `main`, in the
+`shreeve/homebrew-tap` checkout beside it:
+`release/release ducktable X.Y.Z --dry-run`, then without `--dry-run`. The
+release is the one job done in the shared checkout, since the script refuses
+anything but `main`: look first, as for any work there. The script sets the
+version and runs `cargo update -w`, commits "DuckTable X.Y.Z" straight to
+`main` with a `ducktable-vX.Y.Z` tag, publishes the versioned release (never
+`--latest`), puts the disk image and the feed on `ducktable-updates`, and
+points the cask at the release. `ducktable-updates` stays a prerelease so
+`/releases/latest` remains harbor's. A README that names a new release file
+waits for the release: the script pushes `main` with the tag, and the site is
+built from `README.md` on push. Afterwards, check each way in: `appcast.xml`
+on `ducktable-updates` offers the version; `ducktable/install.sh` installs it
+into a scratch `DEST`; `spctl -a -vv` calls that app "Notarized Developer ID"
+and `xcrun stapler validate` accepts `DuckTable.dmg`; and after `brew update`,
+`brew info --cask shreeve/tap/ducktable` names the version. The bundle signs as
 `com.shreeve.ducktable`, the name macOS keys Local Network permission to;
-never re-sign, rename or copy over an installed copy — both installers swap
+never re-sign, rename or copy over an installed copy — every installer swaps
 the bundle in by rename (`docs/UPDATES.md`, "The bundle's identity").
 
 The install one-liner, everywhere:

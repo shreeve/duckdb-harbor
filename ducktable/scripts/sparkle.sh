@@ -1,11 +1,11 @@
-# Sparkle, pinned. Sourced by macos-app.sh (which embeds the framework) and
-# appcast.sh (which signs releases with the same distribution's bin/ tools),
+# Sparkle, pinned. Sourced by macos-app.sh (which embeds the framework) and by
+# a release (which signs with the same distribution's bin/ tools),
 # so both come from one archive cached outside target/ where `cargo clean`
 # cannot evict it. Bump the version and checksum together.
 #
 # Sourcing sets $sparkle_dir; ensure_sparkle populates it on first use.
-sparkle_version="2.10.1"
-sparkle_sha256="1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27"
+sparkle_version="2.11.2"
+sparkle_sha256="5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528"
 sparkle_cache_root=".ducktable-cache/sparkle"
 sparkle_dir="$sparkle_cache_root/$sparkle_version"
 

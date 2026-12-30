@@ -8,7 +8,7 @@
 # names another identity; SIGN=- signs ad hoc, for a Mac without the
 # certificate), with the hardened runtime that notarization requires. A
 # release build also signs with a secure timestamp, which notarization
-# requires and which needs the network. scripts/release.sh notarizes it.
+# requires and which needs the network. A release notarizes it (docs/UPDATES.md).
 set -e
 cd "$(dirname "$0")/.."
 
@@ -36,7 +36,8 @@ if [ -f assets/sparkle-public-key.txt ]; then
 fi
 if [ -n "$public_key" ]; then
     sparkle_keys="    <key>SUFeedURL</key><string>$feed_url</string>
-    <key>SUPublicEDKey</key><string>$public_key</string>"
+    <key>SUPublicEDKey</key><string>$public_key</string>
+    <key>SUEnableAutomaticChecks</key><true/>"
 else
     sparkle_keys=""
     echo "note: assets/sparkle-public-key.txt is missing; the bundle will not check for updates (docs/UPDATES.md)" >&2

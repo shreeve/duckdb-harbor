@@ -3,6 +3,19 @@
 DuckTable release tags use `ducktable-vX.Y.Z`. Entries are ordered by release
 date, newest first.
 
+## 2.0.3 — Unreleased
+
+- **DuckTable comes as a disk image.** Open `DuckTable.dmg` and drag DuckTable
+  to Applications. The one-command installer, Homebrew and in-app updates use
+  the same file, and it is the only download a release carries.
+- **The installer moved, and refuses while DuckTable is open:**
+  `curl -fsSL https://raw.githubusercontent.com/shreeve/duckdb-harbor/main/ducktable/install.sh | bash`.
+  The old address runs it too. `DEST` names another folder; `DUCKTABLE_DEST`
+  works at the old address only.
+- **A daily update check, without asking first.** A Mac that has answered
+  Sparkle's question keeps its answer.
+- **Sparkle 2.11.2.** The updater moves to the latest stable release.
+
 ## 2.0.2 — 2026-11-09
 
 - **Animations run at the display's full rate on M5 Macs.** DuckTable draws

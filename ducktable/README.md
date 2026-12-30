@@ -40,35 +40,30 @@ caret. *(Midnight theme.)*
 
 ## Install
 
-With Homebrew:
+The Mac app needs Apple silicon and macOS 12 or later. Pick one way; each
+puts the same `DuckTable.app` in your Applications folder.
 
-```console
-$ brew install --cask shreeve/tap/ducktable
+**One-command installer**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shreeve/duckdb-harbor/main/ducktable/install.sh | bash
 ```
 
-Or with one command, which drops `DuckTable.app` into `/Applications` from
-the latest release:
+**Homebrew**
 
-```console
-$ curl -fsSL https://raw.githubusercontent.com/shreeve/duckdb-harbor/main/ducktable/scripts/install.sh | bash
+```bash
+brew install --cask shreeve/tap/ducktable
 ```
 
-Apple Silicon. The app is signed with a Developer ID and notarized by Apple,
-so it opens on first launch however it was downloaded, the release's zip from
-a browser included.
+**Download.** Get [`DuckTable.dmg`](https://github.com/shreeve/duckdb-harbor/releases/download/ducktable-updates/DuckTable.dmg),
+open it, and drag DuckTable to Applications.
 
-An installed copy is replaced by rename: the old app steps aside, the new one
-takes its name, and the old one is removed last, so an install that fails
-leaves the DuckTable you had. The installer then registers the bundle with
-Launch Services, so Finder, Spotlight and System Settings know it at once.
-`... | DUCKTABLE_DEST=dir bash` installs into another directory.
-
-Uninstall with `... | bash -s -- --uninstall` — the app goes; your settings
-(`~/.config/ducktable`) and your databases stay.
-
-After that, DuckTable keeps itself current: DuckTable → Check for Updates…,
-or say yes to the first-launch prompt and it checks once a day
-([docs/UPDATES.md](docs/UPDATES.md)).
+Releases are signed with a Developer ID and notarized by Apple. DuckTable
+checks for updates once a day, and **DuckTable → Check for Updates…** checks
+at once ([docs/UPDATES.md](docs/UPDATES.md)). To uninstall, run
+`brew uninstall --cask ducktable`, or the installer again ending in
+`| bash -s -- --uninstall`. Your settings (`~/.config/ducktable`) and your
+databases stay.
 
 To build from source: clone the repo and run
 `ducktable/scripts/macos-app.sh release`; `scripts/install-local.sh` builds

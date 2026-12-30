@@ -2,9 +2,9 @@
 //! `scripts/macos-app.sh` embeds in DuckTable.app; the feed it reads is the
 //! `ducktable-updates` GitHub release (docs/UPDATES.md).
 //!
-//! Every user-facing moment — the one-time "check automatically?" prompt,
-//! the checking window, the update sheet, download, install and relaunch —
-//! is Sparkle's own standard UI. DuckTable starts the updater, forwards the
+//! It checks once a day (`SUEnableAutomaticChecks`). Every user-facing
+//! moment — the checking window, the update sheet, download, install and
+//! relaunch — is Sparkle's own standard UI. DuckTable starts the updater, forwards the
 //! Check for Updates menu item, and has one say of its own: Install and
 //! Relaunch quits the app, so it is held until the quit dialog has asked
 //! whatever ⌘Q would ask (docs/EDITING.md, "Dialogs"). This file is glue,
