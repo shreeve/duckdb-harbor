@@ -3,7 +3,7 @@
 DuckTable release tags use `ducktable-vX.Y.Z`. Entries are ordered by release
 date, newest first.
 
-## 2.0.3 — Unreleased
+## 2.0.3 — 2026-12-30
 
 - **DuckTable comes as a disk image.** Open `DuckTable.dmg` and drag DuckTable
   to Applications. The one-command installer, Homebrew and in-app updates use
