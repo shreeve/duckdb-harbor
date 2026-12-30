@@ -4,7 +4,7 @@ Harbor release tags use `vX.Y.Z`. Entries are ordered by release date,
 newest first. Separately tagged DuckDB engine mirrors are build artifacts, not
 Harbor releases, and are not included here.
 
-## 2.0.3 — Unreleased
+## 2.0.3 — 2026-12-30
 
 - **Harbor runs on DuckDB v2.0.1**, DuckDB's own bug-fix release, and needs
   it: DuckDB changed the arguments of a call harbor makes, so harbor refuses
