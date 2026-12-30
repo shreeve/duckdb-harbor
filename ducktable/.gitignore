@@ -4,3 +4,4 @@ assets/AppIcon.iconset
 .claude/
 dist
 .ducktable-cache/
+.release/

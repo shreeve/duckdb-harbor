@@ -26,20 +26,40 @@ crates from the tree beside it, so the wire contract is checked on both sides
 of every commit. Each directory is its own Cargo workspace with its own
 version and releases: harbor tags are `v*`, DuckTable tags are `ducktable-v*`.
 
-Install harbor:
+## Install Harbor
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/shreeve/duckdb-harbor/main/install.sh | bash
 ```
 
-Install DuckTable (macOS, Apple Silicon) with Homebrew or one command:
+or `brew install shreeve/tap/duckdb-harbor`. Uninstall with
+`brew uninstall duckdb-harbor`, or the installer ending in
+`| bash -s -- --uninstall`.
 
-```sh
-brew install --cask shreeve/tap/ducktable
-curl -fsSL https://raw.githubusercontent.com/shreeve/duckdb-harbor/main/ducktable/scripts/install.sh | bash
+## Install DuckTable
+
+The Mac app needs Apple silicon and macOS 12 or later. Pick one way; each
+puts the same `DuckTable.app` in your Applications folder.
+
+**One-command installer**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shreeve/duckdb-harbor/main/ducktable/install.sh | bash
 ```
 
-Uninstall either with `... | bash -s -- --uninstall` — your databases,
-state, and settings stay.
+**Homebrew**
+
+```bash
+brew install --cask shreeve/tap/ducktable
+```
+
+**Download.** Get [`DuckTable.dmg`](https://github.com/shreeve/duckdb-harbor/releases/download/ducktable-updates/DuckTable.dmg),
+open it, and drag DuckTable to Applications.
+
+DuckTable updates itself. Uninstall it with
+`brew uninstall --cask ducktable`, or the installer ending in
+`| bash -s -- --uninstall`.
+
+Uninstalling either leaves your databases, state, and settings.
 
 MIT.
