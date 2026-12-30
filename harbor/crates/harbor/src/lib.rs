@@ -1750,9 +1750,9 @@ fn stop_with(mut running: std::sync::MutexGuard<'_, Option<Running>>) -> Result<
     if let Some(h) = r.learner {
         // It looks at the stop flag between short sleeps; a listing it runs
         // waits at most a SQLite file's own wait, and one waiting longer is
-        // let go of.
+        // let go of. So is a listing whose ATTACH gave up (`learn_beside`).
         let started = Instant::now();
-        while !h.is_finished() && started.elapsed() < Duration::from_secs(10) {
+        while (!h.is_finished() || LISTING_BESIDE.load(Ordering::SeqCst) > 0) && started.elapsed() < Duration::from_secs(10) {
             thread::sleep(Duration::from_millis(10));
         }
         if h.is_finished() {
@@ -5683,19 +5683,83 @@ fn names_complete() -> bool {
 /// a probe found a SQLite file busy, never while an ATTACH or DETACH waits
 /// or another listing runs, and not again after a listing here failed until
 /// a probe finds every SQLite file reads (`UNREAD_BESIDE`): a listing waits
-/// out a locked file, and the ATTACH with it. Whether asking again may yet
-/// learn them.
-fn learn_beside() -> bool {
+/// out a locked file, five seconds by default, which no interrupt cuts
+/// short. So the files are asked first where each has a probe, which waits
+/// [`PROBE_BUSY_MS`]; and the listing runs on a thread of its own, so the
+/// ATTACH on `slot` gives up when it is cancelled, by its client, by leaving
+/// or by a deadline, and leaves the listing to end by itself. Whether asking
+/// again may yet learn them.
+fn learn_beside(slot: &SlotState) -> bool {
     if UNREAD_BESIDE.load(Ordering::SeqCst) {
         return false;
     }
+    {
+        let Some(_reading) = try_share() else { return true };
+        let Ok(mut learner) = LEARNER.try_lock() else { return true };
+        let Some(learner) = learner.as_mut() else { return false };
+        if names_complete() {
+            return true;
+        }
+        if learner.asked_lately() {
+            return false;
+        }
+        if let Ok(Some(why)) = busy_sqlite(learner, false) {
+            learner.found_busy(&why);
+            return false;
+        }
+    }
+    // Counted before its thread is made, so a stop never misses one that has
+    // not begun.
+    let counted = ListingBeside::begin();
+    let (tell, listed) = std::sync::mpsc::channel();
+    let listing = thread::Builder::new().name("harbor-listing".to_string()).spawn(move || {
+        let _counted = counted;
+        let _ = tell.send(list_beside());
+    });
+    if listing.is_err() {
+        return false;
+    }
+    while !slot.cancelled() {
+        match listed.recv_timeout(GATE_LOOK) {
+            Ok(may) => return may,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return false,
+        }
+    }
+    true
+}
+
+/// How many listings `learn_beside` has asked for and not ended, which a
+/// stop waits for.
+static LISTING_BESIDE: AtomicUsize = AtomicUsize::new(0);
+
+/// A listing `learn_beside` asked for, counted in [`LISTING_BESIDE`].
+struct ListingBeside;
+
+impl ListingBeside {
+    fn begin() -> Self {
+        LISTING_BESIDE.fetch_add(1, Ordering::SeqCst);
+        ListingBeside
+    }
+}
+
+impl Drop for ListingBeside {
+    fn drop(&mut self) {
+        LISTING_BESIDE.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// The listing `learn_beside` asks for, sharing the gate for as long as it
+/// runs. Whether asking again may yet learn the names.
+fn list_beside() -> bool {
     let Some(_reading) = try_share() else { return true };
     let Ok(mut learner) = LEARNER.try_lock() else { return true };
     let Some(learner) = learner.as_mut() else { return false };
     if names_complete() {
         return true;
     }
-    if learner.asked_lately() {
+    // Another ATTACH's listing may have failed since this one was asked for.
+    if learner.asked_lately() || UNREAD_BESIDE.load(Ordering::SeqCst) {
         return false;
     }
     learn_catalog_names(&mut learner.conn);
@@ -6072,7 +6136,7 @@ fn pass_gate(sql: &str, slot: &SlotState, autocommit: bool) -> Option<Passed> {
         Gate::Open => Some(Passed::Open),
         Gate::Changes => {
             let asking = Instant::now();
-            let keep = || names_complete() || (!learn_beside() && asking.elapsed() >= ASK_BESIDE);
+            let keep = || names_complete() || (!learn_beside(slot) && asking.elapsed() >= ASK_BESIDE);
             hold_alone(Some(slot), None, keep).map(Passed::Changing)
         }
         Gate::Reads => {

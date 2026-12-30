@@ -4,6 +4,15 @@ Harbor release tags use `vX.Y.Z`. Entries are ordered by release date,
 newest first. Separately tagged DuckDB engine mirrors are build artifacts, not
 Harbor releases, and are not included here.
 
+## 2.0.3 — Unreleased
+
+- **An ATTACH or DETACH that waits gives up on time beside a locked SQLite
+  file.** One that waited for a long statement while the views were unread
+  asked for them itself, and the engine's listing waits out the file's lock,
+  five seconds, whatever its deadline said: a 1.5 s deadline was answered
+  after 5 to 6 s. It gives up at its cancel, its client leaving or its
+  deadline, and the listing ends by itself.
+
 ## 2.0.2 — 2026-10-22
 
 - **Every way a statement reads the catalog takes the catalog gate.** The
