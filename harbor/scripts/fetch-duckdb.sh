@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# fetch-duckdb.sh — put a DuckDB engine and its CLI into ~/.duckdb/cli/2.0.0/
+# fetch-duckdb.sh — put a DuckDB engine and its CLI into ~/.duckdb/cli/2.0.1/
 #
 # harbor carries no engine; this fetches one for it to load, beside the
 # duckdb CLI of the same build, which the test suites build fixtures and read
@@ -17,24 +17,24 @@
 
 set -euo pipefail
 
-version=v2.0.0
-dest=${DEST:-$HOME/.duckdb/cli/2.0.0}
+version=v2.0.1
+dest=${DEST:-$HOME/.duckdb/cli/2.0.1}
 
 # SHA-256 of each archive of $version, as GitHub reports the release's assets.
 checksum() {
   case "$1" in
-    duckdb-shared-libs-osx-arm64.tar.gz)      echo c35d60080b31ba5d11a3ce505a6831be784f003b4c575d32a4c2badb3b41cdf0 ;;
-    duckdb-shared-libs-osx-universal.tar.gz)  echo 14cd63180614cfd961f7959146ecd9087527ff20b67311efdc3fa1c29c18204d ;;
-    duckdb-shared-libs-linux-amd64.tar.gz)    echo 993ad89e7dfca66cd6da994c2cad090c2fc160ddf9f550498a098ab4bb13cfb1 ;;
-    duckdb-shared-libs-linux-arm64.tar.gz)    echo c60eecf91143ca6bbac55c4f4d40dc22520488b0ac257c86e0fe9a2b451cf2b7 ;;
-    duckdb-shared-libs-windows-amd64.tar.gz)  echo 2b83169128239de5f45fe21de80f99bf436e53aa4bb24020dd951a1ba8d4b95f ;;
-    duckdb-shared-libs-windows-arm64.tar.gz)  echo 159ce60eb587112b8c5f290b8beea56af5f13be4d13679de127ad9bfaafb7447 ;;
-    duckdb-cli-osx-arm64.tar.gz)              echo 188a36fe8883ef52e69165a0cbb6031ef679c8e6c448a1ce22951964149b7f96 ;;
-    duckdb-cli-osx-universal.tar.gz)          echo 8a8f67e7c7f7d1392fa63ba3971948391392fe2a25fca63e7008e33c50beb4c2 ;;
-    duckdb-cli-linux-amd64.tar.gz)            echo c6507206baf7793c6013dbd82368469a45f20dc0e17a6f92f204602f652ed2bc ;;
-    duckdb-cli-linux-arm64.tar.gz)            echo 859e1875d2a9515fbb4bf8871061437a14af82320da68c753f094c4b776348fe ;;
-    duckdb-cli-windows-amd64.tar.gz)          echo 91663c2f36c2a334b0e5e639006d8c29c29e013af0c477d80bb931df68870312 ;;
-    duckdb-cli-windows-arm64.tar.gz)          echo 4b5d1e4611debf676a693a8a6896dc29b352a9c3b11b706e7421d1d6082e05fd ;;
+    duckdb-shared-libs-osx-arm64.tar.gz)      echo d71e4800350f1135bc3f80a2e5cbcc01e199ca03759edf5a376db308b514b341 ;;
+    duckdb-shared-libs-osx-universal.tar.gz)  echo 9a4be5a2a31ad5bb8c92bf37f18d59b9c10a79b392d7848cabd6eb2e05837449 ;;
+    duckdb-shared-libs-linux-amd64.tar.gz)    echo e25502612fed533a243b61f23a2a574daad030e7e88906222a5f0ab30d06769e ;;
+    duckdb-shared-libs-linux-arm64.tar.gz)    echo 811e8b4d0226f5e531f583aadc798070ffb33b350e3823be563a2ebeb2c68593 ;;
+    duckdb-shared-libs-windows-amd64.tar.gz)  echo d51f23831423b82418ee1d5bae324484f9fbe4a2c2424fa5b6be3392453c62ce ;;
+    duckdb-shared-libs-windows-arm64.tar.gz)  echo 8b5a2b23f78f96bcf8b22204629f02f6b49e08383717338c6b5f951874d1f09e ;;
+    duckdb-cli-osx-arm64.tar.gz)              echo 7809dc1ea9215db53f76bdd539e38186c2310b6a3b5800581bf65876048556aa ;;
+    duckdb-cli-osx-universal.tar.gz)          echo 9d6ea079e8c3b5698f559fc64e7e5e43dd21a51e8a618b29b18de4716299ca40 ;;
+    duckdb-cli-linux-amd64.tar.gz)            echo b676268be4d39e4e41a904442c9796c9914e645cc085c7505f048f2c992b5eca ;;
+    duckdb-cli-linux-arm64.tar.gz)            echo 84e37891fcc45c887e30220f51a4914995cd8174139e87f8efd311ac83c956a7 ;;
+    duckdb-cli-windows-amd64.tar.gz)          echo 8e40d1e9c53dfd70dd671c1f886506211bd054272e7eed35e8aa979ad7bcc9b7 ;;
+    duckdb-cli-windows-arm64.tar.gz)          echo 7187649c2f9c17a3a555c177a65b98bfda5298bb75bd5302501899146346ea67 ;;
   esac
 }
 
@@ -95,11 +95,11 @@ done
 # same rule package-release.sh enforces.
 [ -n "$lib" ] || fail "the archives contained no libduckdb"
 
-# harbor binds the v2 C API and refuses a library without it at dlopen,
+# harbor binds this release's v2 C API and refuses a library without it at dlopen,
 # later and less clearly than here. The name asked for is the one harbor's
 # loader gates on (engine/mod.rs, `boot`), whole: it is no prefix of another
 # symbol, so a library with a different v2 surface does not pass by accident.
-grep -q duckdb_v2_instance_get_factory "$lib" 2>/dev/null \
+grep -q duckdb_v2_table_function_set_stats_callback "$lib" 2>/dev/null \
   || fail "this libduckdb lacks the v2 C API harbor binds — harbor cannot serve with it."
 
 # Each binary carries its version string.

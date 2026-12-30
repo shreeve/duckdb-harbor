@@ -522,10 +522,10 @@ One binary, ready without configuration. The client half never touches DuckDB â€
 the engine (`libduckdb`) loads on demand, only when this process is the one
 serving a file, so the same `harbor` is a pure protocol client on machines
 that never host a database. `make fetch-duckdb` puts an engine into
-`~/.duckdb/cli/2.0.0/`, one of the places harbor looks at runtime; then:
+`~/.duckdb/cli/2.0.1/`, one of the places harbor looks at runtime; then:
 
 ```console
-$ make fetch-duckdb            # libduckdb + duckdb CLI -> ~/.duckdb/cli/2.0.0/
+$ make fetch-duckdb            # libduckdb + duckdb CLI -> ~/.duckdb/cli/2.0.1/
 $ make harbor                  # -> target/release/harbor (no engine needed to build)
 $ harbor mydata.duckdb
 mydata>
@@ -536,7 +536,7 @@ mydata>
 needs root.
 
 `make fetch-duckdb` installs the engine and the `duckdb` CLI of one build:
-the DuckDB release harbor binds, DuckDB v2.0.0, taken from DuckDB's own GitHub
+the DuckDB release harbor binds, DuckDB v2.0.1, taken from DuckDB's own GitHub
 release (`duckdb-shared-libs-<platform>` and `duckdb-cli-<platform>`). Each
 archive is checked against the SHA-256 the script records for it, and each
 binary must say it is that release. The script refuses a library that lacks

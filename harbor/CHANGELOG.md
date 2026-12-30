@@ -6,6 +6,11 @@ Harbor releases, and are not included here.
 
 ## 2.0.3 — Unreleased
 
+- **Harbor runs on DuckDB v2.0.1**, DuckDB's own bug-fix release, and needs
+  it: DuckDB changed the arguments of a call harbor makes, so harbor refuses
+  a 2.0.0 library with an error that names the version it wants. A database
+  needs no change. Text that does not parse still leaves the transaction it
+  was sent in usable, where DuckDB 2.0.1's own CLI aborts it.
 - **An ATTACH or DETACH that waits gives up on time beside a locked SQLite
   file.** One that waited for a long statement while the views were unread
   asked for them itself, and the engine's listing waits out the file's lock,

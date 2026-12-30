@@ -2,7 +2,7 @@
 
 Read this first. It says what the repo is, how its owner works, how the
 pieces fit, how to build, test and release, and what is open. Everything
-here was true on 2026-11-09 at harbor v2.0.2 and DuckTable v2.0.2; the
+here was true on 2026-12-30 at harbor v2.0.2 and DuckTable v2.0.3; the
 changelogs and git history are the record after that.
 
 ## What this is
@@ -205,7 +205,7 @@ make unit              # cargo test --release --workspace --all-features
 make lint              # cargo clippy over the workspace, every warning an error
 make test              # test/scripts/check.sh: unit plus the fourteen integration suites
 make test SUITES="regressions spec"      # a subset
-make fetch-duckdb      # DuckDB v2.0.0 and its CLI into ~/.duckdb/cli/2.0.0
+make fetch-duckdb      # DuckDB v2.0.1 and its CLI into ~/.duckdb/cli/2.0.1
 make install           # copy the binary to ~/.local/bin
 ```
 
@@ -218,7 +218,7 @@ type), `braces` (brace expansion against the engine's own parser),
 oracle, curl in and NDJSON out), `sessions`, `cancel`, `catalog`, `lifecycle`,
 `stress`, `fuzz`, `deployment`. `check.sh` builds `sample.duckdb` when it
 is missing, and runs the suites on the `duckdb` CLI that sits beside the
-engine (`HARBOR_LIBDUCKDB`'s directory, else `~/.duckdb/cli/2.0.0`), so the
+engine (`HARBOR_LIBDUCKDB`'s directory, else `~/.duckdb/cli/2.0.1`), so the
 oracle and the engine are one build. CI's quick gate runs `lifecycle types
 spec catalog sessions cancel regressions`, with `make lint` and the unit
 tests as a job of their own beside it; `FullSuite.yml` runs all of them on
@@ -256,12 +256,12 @@ For a scratch database, use a file in a scratch directory
 
 ## The engine
 
-Harbor binds DuckDB's **v2 C API** and runs on **DuckDB v2.0.0**
-(d54cbbe3df). `ffi.rs` is generated from DuckDB's `api_spec/v2` by
+Harbor binds DuckDB's **v2 C API** and runs on **DuckDB v2.0.1**
+(8d78114e90). `ffi.rs` is generated from DuckDB's `api_spec/v2` by
 `scripts/gen-v2-ffi.rb <commit> [path/to/duckdb]`, which reads the spec at
 that DuckDB commit and records the commit in `ffi.rs`'s header; it is never
 transcribed from the header file. It regenerates byte for byte from
-`v2.0.0`.
+`v2.0.1`.
 
 A database opens as an environment, an instance made with the startup
 options (`instance_create_with_options`), the file attached as the default
@@ -272,22 +272,26 @@ types, and JSON, which VARIANT is cast through, is not one. A VARIANT
 vector is cast to JSON once per chunk (`vector_cast`), not cell by cell.
 
 `scripts/fetch-duckdb.sh` takes `libduckdb` and the `duckdb` CLI from
-DuckDB's own v2.0.0 release (`duckdb-shared-libs-<plat>` and
+DuckDB's own v2.0.1 release (`duckdb-shared-libs-<plat>` and
 `duckdb-cli-<plat>`, six platforms, each checked against the SHA-256 the
 script records), and `Tests.yml`, `FullSuite.yml` and `Release.yml` fetch
 through it. Moving to another DuckDB release is one pull request: the
 version and checksums in the script, `ffi.rs` regenerated at the release's tag,
 and the spec of every function harbor calls diffed against the one before,
 text included, since a function can keep its signature and change what it
-does (MAP's vector children did at 2.0.0). The loader gates on
-`instance_get_factory`, and the fetch script greps for the same symbol.
+does (MAP's vector children did at 2.0.0). A patch release may change a
+signature too: 2.0.1 gave `parse_sql` an argument under the same name, which
+says whether text that does not parse aborts the open transaction. Harbor
+passes `false`, so a typo costs no one a transaction. The loader therefore
+gates on a symbol the release added, `table_function_set_stats_callback`,
+and the fetch script greps for the same one; a move picks the next.
 
 The engine's tokenizer and its Unicode-space pre-pass are what `wire::scan`
 and `wire::statement` mirror, so a DuckDB move also diffs
-`src/parser/peg/tokenizer/` and `Parser::StripUnicodeSpaces`: at 2.0.0 the
+`src/parser/peg/tokenizer/` and `Parser::StripUnicodeSpaces`: the
 tokenizer quotes names in backticks, which brace expansion must leave
 alone, while the pre-pass does not know them, so a U+00A0 inside a
-backtick name turns into a space and a `'` inside one misleads the
+backtick name turns into spaces and a `'` inside one misleads the
 pre-pass about the rest of the text; `plain_spaces` follows it there too. The v2
 API's `parse_sql` may one day hand back the engine's own tokens
 (duckdb/duckdb#26289), which could replace `wire::scan`'s rules.
@@ -517,7 +521,7 @@ and DuckTable 0.23.0 record.
 ## Open items
 
 - **Installed:** `live` and this Mac run harbor 2.0.2 and DuckDB 2.0.0, and
-  a server keeps the code it started with until it restarts. DuckTable 2.0.2
+  a server keeps the code it started with until it restarts. DuckTable 2.0.3
   is released. A login item written before 2.0.1 runs at launchd's
   Background priority until `harbor medlabs autostart restart` rewrites it.
 - **Left from the port to DuckDB 2.0.0:** harbor tracks DuckDB's official
@@ -528,10 +532,10 @@ and DuckTable 0.23.0 record.
   spaces only where its own pre-pass thinks it is in code, and a `'` inside
   a comment or after an `E'\''` string misleads it into rewriting a
   U+00A0 inside a real string: `SELECT /* don't */ 'x<U+00A0>y'` returns
-  `x y` (`Parser::StripUnicodeSpaces`, `parser.cpp` at 394f547866;
-  measured on alpha42779). The same pre-pass at v2.0.0 does not know the
+  `x  y`, a space for each byte (`Parser::StripUnicodeSpaces`,
+  `parser.cpp`; measured on v2.0.1). The same pre-pass does not know the
   backtick names its tokenizer reads, so `` SELECT 1 AS `a<U+00A0>b` ``
-  names its column `a b`, and a `'` inside one misleads it as a comment's
+  names its column `a  b`, and a `'` inside one misleads it as a comment's
   does. `wire::statement` mirrors the pre-pass, quirks included, so harbor
   reads the statement as the engine runs it.
 - **Upstream bug to file (Steve's voice): ATTACH/DETACH of a SQLite

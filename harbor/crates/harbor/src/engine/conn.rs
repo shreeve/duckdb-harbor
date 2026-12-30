@@ -296,7 +296,9 @@ impl Conn {
         let c = std::ffi::CString::new(sql)
             .map_err(|_| Error { code: ffi::ERROR_INPUT_INVALID, message: "SQL contains a NUL byte".into() })?;
         let mut iter: ffi::statement_iterator_handle = std::ptr::null_mut();
-        call!(api, parse_sql(self.conn, c.as_ptr(), &mut iter));
+        // `false`: text that does not parse ran nothing, so the transaction
+        // it was sent in stays usable, whatever the engine's policy on errors.
+        call!(api, parse_sql(self.conn, c.as_ptr(), false, &mut iter));
         let mut stmts = Vec::new();
         let walked = (|| -> Result<(), Error> {
             loop {

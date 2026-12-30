@@ -17,7 +17,7 @@ set -euo pipefail
 
 TAG=${TAG:?package-release: set TAG (e.g. v0.44.2)}
 PLAT=${PLAT:?package-release: set PLAT (osx-arm64 | linux-amd64 | linux-arm64 | windows-amd64 | windows-arm64)}
-DUCKDB_LIB=${DUCKDB_LIB:-$HOME/.duckdb/cli/2.0.0}
+DUCKDB_LIB=${DUCKDB_LIB:-$HOME/.duckdb/cli/2.0.1}
 OUT=${OUT:-dist}
 say() { printf '  %s\n' "$*"; }
 
