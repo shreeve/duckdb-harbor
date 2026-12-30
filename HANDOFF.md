@@ -322,7 +322,9 @@ separate PR. The flow, which the last three releases followed exactly:
 5. `git tag -a vX.Y.Z -m "Harbor X.Y.Z"` on the merge commit, push the tag.
    `Release.yml` builds five archives (linux amd64/arm64, osx arm64, windows
    amd64/arm64) plus checksums and smoke-tests each; `/releases/latest`
-   then points at it.
+   then points at it. The tag's push is the one run: a second run for the
+   same tag replaces the archives, and a formula written from the first
+   refuses them (2.0.2). After any second run, write the formula again.
 6. Install and prove it: `harbor update`, `harbor --version`, one real
    query on a scratch database. `harbor update` ends by naming each server
    still on the code it started with.
